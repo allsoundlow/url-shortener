@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: bitly
+      POSTGRES_PASSWORD: bitly
+      POSTGRES_DB: bitly
+    ports:
+      # 5433 on the host, because 5432 is often taken by a local PostgreSQL.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      # PostgreSQL 18+ images keep data in a version subfolder of this path.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bitly -d bitly']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
