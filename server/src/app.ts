@@ -1,9 +1,12 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 
-type AppDeps = { serverOptions: FastifyServerOptions };
+import type { Db } from './db.ts';
 
-export function buildApp({ serverOptions }: AppDeps): FastifyInstance {
+type AppDeps = { db: Db; serverOptions: FastifyServerOptions };
+
+export function buildApp({ db, serverOptions }: AppDeps): FastifyInstance {
   const app = Fastify(serverOptions);
+  app.addHook('onClose', () => db.destroy());
 
   app.get('/_health', async () => ({ status: 'ok' }));
 

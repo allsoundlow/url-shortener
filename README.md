@@ -7,7 +7,7 @@ Current version: v0, in progress. See [overview](docs/overview.md) for goals and
 ## Stack
 
 - **Server:** Node.js, TypeScript, Fastify, Zod
-- **Database:** PostgreSQL, with Kysely and node-pg-migrate (planned)
+- **Database:** PostgreSQL, with Kysely and node-pg-migrate
 - **Client (planned):** React, Vite, Tailwind CSS, shadcn/ui
 - **Monitoring (planned):** VictoriaMetrics, Grafana
 
@@ -23,7 +23,9 @@ Current version: v0, in progress. See [overview](docs/overview.md) for goals and
 pnpm install
 docker compose up -d                       # PostgreSQL on port 5433
 cp server/.env.example server/.env
-cd server && pnpm dev                      # http://localhost:3000
+cd server
+pnpm migrate up                            # create tables
+pnpm dev                                   # http://localhost:3000
 ```
 
 Check that it works: `curl http://localhost:3000/_health`
@@ -33,7 +35,9 @@ Check that it works: `curl http://localhost:3000/_health`
 | Command | Where | What it does |
 | --- | --- | --- |
 | `pnpm dev` | `server/` | Start the server, restart on changes |
-| `pnpm test` | `server/` | Run tests |
+| `pnpm migrate up` | `server/` | Apply migrations |
+| `scripts/truncate-db.sh` | `server/` | Delete all rows from the development database |
+| `pnpm test` | `server/` | Run tests, needs PostgreSQL running |
 | `pnpm typecheck` | `server/` | Check types |
 | `pnpm lint` | root | Run ESLint |
 | `pnpm format` | root | Format with Prettier |

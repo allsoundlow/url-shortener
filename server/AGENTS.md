@@ -13,7 +13,8 @@ Node.js 26 LTS, TypeScript without a build step, Fastify, Zod, Kysely + `pg`, no
 - `pnpm dev`: start with `.env`, restart on changes
 - `pnpm test`: all tests, needs the test database
 - `pnpm typecheck`: `tsc --noEmit`
-- `pnpm migrate up`: apply migrations (to be added with the first migration)
+- `pnpm migrate up`: apply migrations (`down` reverts the last one, `create <name> -j sql` adds one)
+- `scripts/truncate-db.sh`: delete all rows from the development database, keep the schema
 
 From the repo root:
 
@@ -28,6 +29,8 @@ Run `pnpm typecheck`, `pnpm test` and `pnpm lint` before calling a task done.
 server/
 ├── .env.example              # All variables with development values
 ├── migrations/               # SQL migrations
+├── scripts/
+│   └── truncate-db.sh        # Empties the development database
 ├── src/
 │   ├── server.ts             # Entry point: primary forks workers, workers start the app
 │   ├── app.ts                # Builds the Fastify app: wiring, error handler, metrics hook
@@ -42,8 +45,7 @@ server/
 │       ├── get-url.ts        # Use case: find the URL, check expiration
 │       ├── repository.ts     # Database queries
 │       └── short-code.ts     # Hashing and base62, no I/O
-└── test/
-    └── build-test-app.ts     # App with test config and its own connection pool
+└── test/                     # Tests and test setup
 ```
 
 ## Layers
