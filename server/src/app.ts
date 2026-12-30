@@ -18,6 +18,7 @@ type AppDeps = {
 
 export function buildApp({ db, config, serverOptions }: AppDeps): FastifyInstance {
   const app = Fastify(serverOptions);
+  closeConnectionsOnShutdown(app);
   app.addHook('onClose', () => db.destroy());
   app.setValidatorCompiler(zodValidatorCompiler);
   app.setErrorHandler(handleError);
@@ -36,4 +37,16 @@ export function buildApp({ db, config, serverOptions }: AppDeps): FastifyInstanc
   });
 
   return app;
+}
+
+// Fastify closes connections that are idle when shutdown starts. One with an active request would
+// stay open after the response and block the exit until its keep-alive timeout (72 seconds).
+function closeConnectionsOnShutdown(app: FastifyInstance): void {
+  let closing = false;
+  app.addHook('preClose', async () => {
+    closing = true;
+  });
+  app.addHook('onSend', async (_request, reply) => {
+    if (closing) reply.header('connection', 'close');
+  });
 }
