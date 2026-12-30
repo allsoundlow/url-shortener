@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T21:41:26.476295+00:00",
+  "title": "Design System: Curt",
+  "extensions": {
+    "colorMeta": {
+      "signal-blue": {
+        "role": "neutral",
+        "displayName": "Signal Blue",
+        "canonical": "#0a3f8f",
+        "tonalRamp": [
+          "oklch(15% 0.05 259)",
+          "oklch(27% 0.09 259)",
+          "oklch(39% 0.13 259)",
+          "oklch(51% 0.15 259)",
+          "oklch(63% 0.13 259)",
+          "oklch(75% 0.1 259)",
+          "oklch(86% 0.06 259)",
+          "oklch(95% 0.02 259)"
+        ]
+      },
+      "hull-white": {
+        "role": "neutral",
+        "displayName": "Hull White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.05 259)",
+          "oklch(27% 0.09 259)",
+          "oklch(39% 0.13 259)",
+          "oklch(51% 0.15 259)",
+          "oklch(63% 0.13 259)",
+          "oklch(75% 0.1 259)",
+          "oklch(86% 0.06 259)",
+          "oklch(95% 0.02 259)"
+        ]
+      },
+      "deck-navy": {
+        "role": "neutral",
+        "displayName": "Deck Navy",
+        "canonical": "#0a2450",
+        "tonalRamp": [
+          "oklch(15% 0.05 262)",
+          "oklch(27% 0.09 262)",
+          "oklch(39% 0.13 262)",
+          "oklch(51% 0.15 262)",
+          "oklch(63% 0.13 262)",
+          "oklch(75% 0.1 262)",
+          "oklch(86% 0.06 262)",
+          "oklch(95% 0.02 262)"
+        ]
+      },
+      "signal-yellow": {
+        "role": "primary",
+        "displayName": "Signal Yellow",
+        "canonical": "#ffd21f",
+        "tonalRamp": [
+          "oklch(15% 0.05 92)",
+          "oklch(27% 0.09 92)",
+          "oklch(39% 0.13 92)",
+          "oklch(51% 0.15 92)",
+          "oklch(63% 0.13 92)",
+          "oklch(75% 0.1 92)",
+          "oklch(86% 0.06 92)",
+          "oklch(95% 0.02 92)"
+        ]
+      },
+      "haze": {
+        "role": "neutral",
+        "displayName": "Haze",
+        "canonical": "#cfdff7",
+        "tonalRamp": [
+          "oklch(15% 0.05 259)",
+          "oklch(27% 0.09 259)",
+          "oklch(39% 0.13 259)",
+          "oklch(51% 0.15 259)",
+          "oklch(63% 0.13 259)",
+          "oklch(75% 0.1 259)",
+          "oklch(86% 0.06 259)",
+          "oklch(95% 0.02 259)"
+        ]
+      },
+      "warning-pink": {
+        "role": "error",
+        "displayName": "Warning Pink",
+        "canonical": "#ffcdc7",
+        "tonalRamp": [
+          "oklch(15% 0.05 25)",
+          "oklch(27% 0.09 25)",
+          "oklch(39% 0.13 25)",
+          "oklch(51% 0.15 25)",
+          "oklch(63% 0.13 25)",
+          "oklch(75% 0.1 25)",
+          "oklch(86% 0.06 25)",
+          "oklch(95% 0.02 25)"
+        ]
+      },
+      "flag-blue": {
+        "role": "flag",
+        "displayName": "Flag Blue",
+        "canonical": "#1557b8",
+        "tonalRamp": [
+          "oklch(15% 0.05 258)",
+          "oklch(27% 0.09 258)",
+          "oklch(39% 0.13 258)",
+          "oklch(51% 0.15 258)",
+          "oklch(63% 0.13 258)",
+          "oklch(75% 0.1 258)",
+          "oklch(86% 0.06 258)",
+          "oklch(95% 0.02 258)"
+        ]
+      },
+      "flag-red": {
+        "role": "flag",
+        "displayName": "Flag Red",
+        "canonical": "#d8232a",
+        "tonalRamp": [
+          "oklch(15% 0.05 26)",
+          "oklch(27% 0.09 26)",
+          "oklch(39% 0.13 26)",
+          "oklch(51% 0.15 26)",
+          "oklch(63% 0.13 26)",
+          "oklch(75% 0.1 26)",
+          "oklch(86% 0.06 26)",
+          "oklch(95% 0.02 26)"
+        ]
+      },
+      "flag-black": {
+        "role": "flag",
+        "displayName": "Flag Black",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "oklch(15% 0.05 0)",
+          "oklch(27% 0.09 0)",
+          "oklch(39% 0.13 0)",
+          "oklch(51% 0.15 0)",
+          "oklch(63% 0.13 0)",
+          "oklch(75% 0.1 0)",
+          "oklch(86% 0.06 0)",
+          "oklch(95% 0.02 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The finished short link." },
+      "headline": { "displayName": "Headline", "purpose": "The page heading." },
+      "body": { "displayName": "Body", "purpose": "Text and inputs." },
+      "label": { "displayName": "Label", "purpose": "Field labels." }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "hoist",
+        "value": "400ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A flag going up."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action.",
+      "html": "<button class=\"ds-primary\">Shorten link</button>",
+      "css": ".ds-primary{height:3.5rem;padding:0 2rem;border-radius:.25rem;font:700 1.125rem Overpass,sans-serif;cursor:pointer;background:#ffd21f;color:#0a2450;border:0}.ds-primary:hover{background:color-mix(in oklch,#ffd21f,white 40%)}.ds-primary:focus-visible{outline:3px solid #fff}.ds-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The secondary action.",
+      "html": "<button class=\"ds-outline\">Shorten another</button>",
+      "css": ".ds-outline{height:3.5rem;padding:0 2rem;border-radius:.25rem;font:700 1.125rem Overpass,sans-serif;cursor:pointer;background:#0a3f8f;color:#fff;border:1px solid #fff}.ds-outline:hover{background:#08326f}.ds-outline:focus-visible{outline:3px solid #fff}.ds-outline:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "White field on blue.",
+      "html": "<input class=\"ds-input\" placeholder=\"https://\">",
+      "css": ".ds-input{height:3.5rem;padding:.25rem 1rem;border:1px solid #fff;border-radius:.25rem;background:#fff;color:#0a2450;font:400 1.125rem Overpass,sans-serif}.ds-input:focus-visible{outline:3px solid #ffd21f}"
+    },
+    {
+      "name": "Flag",
+      "kind": "custom",
+      "description": "One character of a code. This one is C.",
+      "html": "<svg class=\"ds-flag\" viewBox=\"0 0 60 60\"><path fill=\"#1557b8\" d=\"M0 0h60v60H0z\"/><path fill=\"#fff\" d=\"M0 12h60v36H0z\"/><path fill=\"#d8232a\" d=\"M0 24h60v12H0z\"/></svg>",
+      "css": ".ds-flag{height:7rem;outline:1px solid #fff}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Hoist",
+    "overview": "A short code is a signal: a few marks that stand for a long message. The page is one field of signal blue with white fields to fill in, one yellow action, and the code flown as International Code of Signals flags. Everything except the flags is plain and familiar.",
+    "keyCharacteristics": [
+      "One full-strength blue ground, no cards or panels",
+      "One yellow action per view",
+      "Flags are the only ornament, and they always spell something"
+    ],
+    "rules": [
+      {
+        "name": "The Red Stays on the Flags Rule",
+        "body": "Flag Red (#d8232a) is unreadable on the blue ground. Errors use Warning Pink.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do show the plain text next to the flags. Flags do not show letter case, and codes are case-sensitive.",
+      "Do keep flags hidden from screen readers.",
+      "Do follow the International Code of Signals exactly in `src/lib/signal-flags.ts`."
+    ],
+    "donts": [
+      "Don't use flags as random decoration.",
+      "Don't add a second yellow button to a view."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "65e7ebf6a53832be3d685d1d67c58240ecca6f41e0b28ac3a51efa70ccbc89af"
+  }
+}
