@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file=.env --watch src/server.ts",
-    "test": "node --test --test-concurrency=1 --test-global-setup=test/global-setup.ts \"test/**/*.test.ts\"",
+    "test": "scripts/test.sh",
     "migrate": "node --env-file=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js",
     "typecheck": "tsc --noEmit"
   },

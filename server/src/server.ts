@@ -3,7 +3,7 @@ import { config } from './config.ts';
 import { createDb } from './db.ts';
 import { makeServerOptions } from './server-options.ts';
 
-const app = buildApp({ db: createDb(config), serverOptions: makeServerOptions(config) });
+const app = buildApp({ db: createDb(config), config, serverOptions: makeServerOptions(config) });
 
 // Finishes active requests, then closes database connections. SIGTERM: deploy, SIGINT: Ctrl+C.
 // `once`: repeating the same signal kills a stuck process.

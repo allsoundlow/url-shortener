@@ -224,9 +224,9 @@ Request:
 
 Validation:
 
-- `longUrl`: `http` or `https` only, up to 2048 characters.
+- `longUrl`: `http` or `https` only, up to 2048 characters. Stored in normalized form (`URL.href`), so it is safe to send in the `Location` header.
 - `customAlias`: 3 to 32 characters: letters, digits, `_` and `-`. It must start with a letter or digit. `urls` is reserved.
-- `expiresAt`: ISO date in the future.
+- `expiresAt`: ISO date-time in UTC (ends with `Z`), in the future.
 
 Response, `201 Created`:
 

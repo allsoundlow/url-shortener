@@ -38,6 +38,7 @@ Check that it works: `curl http://localhost:3000/_health`
 | `pnpm migrate up` | `server/` | Apply migrations |
 | `scripts/truncate-db.sh` | `server/` | Delete all rows from the development database |
 | `pnpm test` | `server/` | Run tests, needs PostgreSQL running |
+| `pnpm test -g "alias"` | `server/` | Run only tests whose name matches |
 | `pnpm typecheck` | `server/` | Check types |
 | `pnpm lint` | root | Run ESLint |
 | `pnpm format` | root | Format with Prettier |
