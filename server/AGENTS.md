@@ -14,11 +14,11 @@ Node.js 26 LTS, TypeScript without a build step, Fastify, Zod, Kysely + `pg`, no
 - `pnpm test`: all tests, needs the test database. `pnpm test -g "alias"` runs only tests whose name matches the regular expression
 - `pnpm typecheck`: `tsc --noEmit`
 - `pnpm migrate up`: apply migrations (`down` reverts the last one, `create <name> -j sql` adds one)
-- `scripts/truncate-db.sh`: delete all rows from the development database, keep the schema
+- `scripts/truncate-db.sh`: rebuild the development database: drop everything, run all migrations, add 10 demo URLs
 
 From the repo root:
 
-- `docker compose up -d`: start PostgreSQL on port 5433
+- `docker compose up -d`: start PostgreSQL (port 5433), VictoriaMetrics (8428), Grafana (3001) and metrics exporters
 - `pnpm lint`, `pnpm format`: ESLint and Prettier for the whole repo
 
 Run `pnpm typecheck`, `pnpm test` and `pnpm lint` before calling a task done.
@@ -31,7 +31,7 @@ server/
 ├── migrations/               # SQL migrations
 ├── scripts/
 │   ├── test.sh               # Runs tests, optionally filtered by name
-│   └── truncate-db.sh        # Empties the development database
+│   └── truncate-db.sh        # Rebuilds the development database, adds demo URLs
 ├── src/
 │   ├── server.ts             # Entry point: starts the app, handles shutdown
 │   ├── app.ts                # Builds the Fastify app: wiring, metrics hook
@@ -76,7 +76,7 @@ server/
 
 ## Configuration
 
-- Read `process.env` only in `config.ts`. Import `config.ts` only in `server.ts`; pass values as arguments elsewhere.
+- Read `process.env` only in `config.ts`. Import `config.ts` only in entry points (`server.ts`, `test/seed-data.ts`); pass values as arguments elsewhere.
 - Fail at startup if a required variable is missing. No fallbacks that hide it.
 - When adding a variable, update `config.ts`, `.env.example`, `docker-compose.yml` and the table in `architecture.md`.
 

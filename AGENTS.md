@@ -19,6 +19,7 @@ bitly/
 ├── docs/
 │   ├── overview.md     # v0 goals, scope, load testing, experiments
 │   └── architecture.md # how v0 is built: components, contracts, data model
+├── monitoring/         # VictoriaMetrics scrape config, Grafana provisioning and dashboards
 ├── server/             # Fastify service (see server/AGENTS.md)
 └── client/             # React SPA (see client/AGENTS.md)
 ```
@@ -48,7 +49,7 @@ Per-stack specifics live in `server/AGENTS.md` and `client/AGENTS.md`.
 
 ## Configuration
 
-`server/src/config.ts` is the single source of truth for server environment. Do not read `process.env` anywhere else. Only `server/src/server.ts` imports it; other modules receive values as arguments. If a third-party SDK reads env vars directly, mirror them in `config.ts`.
+`server/src/config.ts` is the single source of truth for server environment. Do not read `process.env` anywhere else. Only entry points (`server/src/server.ts`, `server/test/seed-data.ts`) import it; other modules receive values as arguments. If a third-party SDK reads env vars directly, mirror them in `config.ts`.
 
 Load `.env` with Node's `--env-file` flag. Do not add `dotenv`.
 

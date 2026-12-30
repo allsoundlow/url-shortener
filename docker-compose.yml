@@ -17,5 +17,55 @@ services:
       timeout: 3s
       retries: 10
 
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      DATA_SOURCE_NAME: postgresql://bitly:bitly@postgres:5432/bitly?sslmode=disable
+
+  # CPU and memory of the containers. PostgreSQL does not report its own.
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.62.0
+    command:
+      - '--docker_only=true'
+      - '--store_container_labels=false'
+      - '--enable_metrics=cpu,memory'
+      # Must match scrape_interval in monitoring/scrape.yml.
+      - '--housekeeping_interval=5s'
+      - '--max_housekeeping_interval=5s'
+    volumes:
+      - /sys:/sys:ro
+      # Container names. Access to this socket means full control over Docker, so no port is published.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.159.0
+    command:
+      - '-storageDataPath=/storage'
+      # The default is one month. Longer, so later versions can be compared with the v0 baseline.
+      - '-retentionPeriod=1y'
+      - '-promscrape.config=/etc/victoriametrics/scrape.yml'
+    ports:
+      - '127.0.0.1:8428:8428'
+    volumes:
+      - ./monitoring/scrape.yml:/etc/victoriametrics/scrape.yml:ro
+      - victoriametrics-data:/storage
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      # No login: the port is only reachable from this machine.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    ports:
+      # 3001 on the host, because the server uses 3000.
+      - '127.0.0.1:3001:3000'
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
 volumes:
   postgres-data:
+  victoriametrics-data:
+  grafana-data:

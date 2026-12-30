@@ -1,0 +1,11 @@
+# Short codes created by test/seed-data.ts
+http://localhost:3000/demo1
+http://localhost:3000/demo2
+http://localhost:3000/demo3
+http://localhost:3000/demo4
+http://localhost:3000/demo5
+http://localhost:3000/demo6
+http://localhost:3000/demo7
+http://localhost:3000/demo8
+http://localhost:3000/demo9
+http://localhost:3000/demo10

@@ -28,6 +28,8 @@ flowchart LR
     siege -->|reads, writes| server
     server -->|insert, lookup| db
     vm -->|scrape /metrics| server
+    vm -->|scrape| exporters[postgres_exporter<br/>cAdvisor]
+    exporters -->|stats| db
     grafana -->|query| vm
 ```
 
@@ -335,14 +337,18 @@ Event loop utilization, query latency and waiting requests together show whether
 
 The route label is the pattern `/:shortCode`, never the real path. Otherwise each short code would create a new time series. Requests that match no route are labeled `unmatched`.
 
+`postgres_exporter` reports connections, transactions, cache hit rate and waits of PostgreSQL. cAdvisor reports CPU and memory of the containers. It needs access to the Docker socket, so its port is not published.
+
+VictoriaMetrics scrapes all of them every 5 seconds and keeps the data for a year. Grafana loads its data source and dashboard from `monitoring/grafana/`. Dashboard changes made in the UI cannot be saved over the provisioned one: export the JSON and commit it.
+
 Logs are JSON from Pino, written to stdout.
 
 ## Environments
 
-- **Development:** the Node.js server and the Vite dev server run directly on the local machine.
+- **Development:** the Node.js server and the Vite dev server run directly on the local machine. VictoriaMetrics runs in Docker and scrapes the server through `host.docker.internal`.
 - **Load testing:** the server, database and monitoring run with Docker Compose inside Docker's local virtual machine, limited to 2 CPUs and 4 GB of memory for now. Requests are sent from the host machine, so the load generator does not compete with the server for the VM's resources.
 
-Compose services: `caddy`, `server`, `migrate` (runs once, before `server`), `postgres`, `victoriametrics`, `grafana`.
+Compose services: `caddy`, `server`, `migrate` (runs once, before `server`), `postgres`, `postgres-exporter`, `cadvisor`, `victoriametrics`, `grafana`.
 
 ## Implementation sequence
 

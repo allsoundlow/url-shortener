@@ -7,8 +7,6 @@ const BASE = BigInt(ALPHABET.length);
 export function generateShortCode(longUrl: string, length: number): string {
   const salt = randomBytes(16).toString('hex');
   return toBase62(hash('sha256', salt + longUrl, 'hex'), length);
-
-  
 }
 
 // Lowest digits come first: they are evenly distributed, while the highest digit is not.
