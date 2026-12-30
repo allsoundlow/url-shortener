@@ -8,7 +8,7 @@ Current version: v0, in progress. See [overview](docs/overview.md) for goals and
 
 - **Server:** Node.js, TypeScript, Fastify, Zod
 - **Database:** PostgreSQL, with Kysely and node-pg-migrate
-- **Client (planned):** React, Vite, Tailwind CSS, shadcn/ui
+- **Client:** React, Vite, Tailwind CSS, shadcn/ui
 - **Monitoring:** VictoriaMetrics, Grafana
 
 ## Prerequisites
@@ -28,6 +28,13 @@ pnpm migrate up                            # create tables
 pnpm dev                                   # http://localhost:3000
 ```
 
+In a second terminal:
+
+```sh
+cd client
+pnpm dev                                   # http://localhost:5173
+```
+
 Check that it works: `curl http://localhost:3000/_health`
 
 Metrics: `curl http://localhost:9100/metrics`
@@ -43,6 +50,8 @@ Dashboard: <http://localhost:3001/d/bitly-server>, no login. VictoriaMetrics UI:
 | `scripts/truncate-db.sh` | `server/` | Rebuild the development database: drop everything, run all migrations, add 10 demo URLs |
 | `pnpm test` | `server/` | Run tests, needs PostgreSQL running |
 | `pnpm test -g "alias"` | `server/` | Run only tests whose name matches |
-| `pnpm typecheck` | `server/` | Check types |
+| `pnpm dev` | `client/` | Start the UI, needs the server running |
+| `pnpm build` | `client/` | Build the UI into `dist/` |
+| `pnpm typecheck` | `server/`, `client/` | Check types |
 | `pnpm lint` | root | Run ESLint |
 | `pnpm format` | root | Format with Prettier |

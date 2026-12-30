@@ -4,6 +4,8 @@ React SPA for Bitly. Read [../AGENTS.md](../AGENTS.md) first — universal build
 
 v0 is one page: a form that turns a long URL into a short one, with optional alias and expiration date. No auth, no users, no routing. API contract and error codes are in [architecture.md](../docs/architecture.md#api-contract).
 
+Read [PRODUCT.md](PRODUCT.md) (users, wording) and [DESIGN.md](DESIGN.md) (colors, type, components) before changing the UI. The UI calls the product Curt and an alias a "custom ending".
+
 ## Stack
 
 - **Plain React SPA** (Vite + TypeScript, strict). **Not Next.js** — do not suggest Next, SSR, server components, or file-based routing.
@@ -39,16 +41,20 @@ Before adding a package, check:
 
 If yes to (3), add it — but flag the decision in the commit message.
 
-## Layout (to be created during build)
+## Layout
 
 ```text
 client/
 ├── src/
 │   ├── components/
 │   │   ├── create-url-form.tsx    # Long URL, alias, expiration date
-│   │   ├── short-url-result.tsx   # Short URL with a copy button
+│   │   ├── ending-preview.tsx     # Shows the typed alias in flags
+│   │   ├── flag-hoist.tsx         # A code as a row of signal flags
+│   │   ├── flag.tsx               # One flag
+│   │   ├── short-url-result.tsx   # Short URL with a copy button, replaces the form
 │   │   └── ui/                    # shadcn primitives
 │   ├── lib/
+│   │   ├── signal-flags.ts        # Flag drawings
 │   │   └── utils.ts               # shadcn `cn` helper
 │   ├── api.ts                     # POST /urls call and error mapping
 │   ├── App.tsx                    # The only page
