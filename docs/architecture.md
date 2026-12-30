@@ -16,23 +16,18 @@ flowchart LR
     subgraph docker[Docker Compose]
         caddy[Caddy<br/>serves React SPA]
 
-        subgraph server[Server container]
-            primary[Primary process<br/>forks workers, serves metrics]
-            workers[Worker processes x N<br/>Fastify]
-        end
-
+        server[Server<br/>Fastify, serves metrics]
         db[(PostgreSQL<br/>urls)]
         vm[VictoriaMetrics]
         grafana[Grafana]
     end
 
     browser -->|UI, POST /urls| caddy
-    caddy -->|POST /urls| workers
-    browser -->|GET /:shortCode| workers
-    siege -->|reads, writes| workers
-    primary -.->|fork, collect metrics| workers
-    workers -->|insert, lookup| db
-    vm -->|scrape /metrics| primary
+    caddy -->|POST /urls| server
+    browser -->|GET /:shortCode| server
+    siege -->|reads, writes| server
+    server -->|insert, lookup| db
+    vm -->|scrape /metrics| server
     grafana -->|query| vm
 ```
 
@@ -40,7 +35,7 @@ Short links and load tests go directly to the server, so Caddy does not affect t
 
 ## Architectural goals
 
-- **Stateless server.** Processes keep no shared state, so their number can change freely.
+- **Stateless server.** It keeps no state between requests, so later versions can run several copies.
 - **Database as the source of truth.** The unique index guarantees unique codes, not application code.
 - **Thin client.** The UI submits a form and shows the result. All rules live on the server.
 - **Measurable.** Every request is timed and every collision is counted, because v0 exists to find bottlenecks.
@@ -62,7 +57,6 @@ Short links and load tests go directly to the server, so Caddy does not affect t
 - node-pg-migrate for migrations
 - Pino for structured logs
 - `@prometheus-io/client` for metrics
-- `node:cluster` for running multiple processes
 - Piscina, only for the worker threads experiment
 - Built-in Node.js test runner (`node:test`) for tests
 
@@ -116,16 +110,13 @@ Hash the long URL with a random salt (SHA-256), encode it in base62 and keep the
 
 Because of the salt, a retry produces a new code, and submitting the same long URL twice gives two different short URLs.
 
-## Server processes
+## Server process
 
-The primary process forks workers and does not handle user traffic. Workers run identical Fastify apps and share one port.
+The server is one Node.js process. v0 does not use `node:cluster` or run several copies: we have no evidence yet that Node.js is the bottleneck. The signals that would show it are in [overview.md](./overview.md#when-to-scale-the-server).
 
-- The number of workers is configurable.
-- If a worker crashes, the primary starts a new one.
-- On `SIGTERM`, workers stop accepting requests, finish the active ones and close their database connections. See [App lifecycle](#app-lifecycle).
-- Each worker has its own connection pool. The total is `workers × pool size` and must stay below PostgreSQL's `max_connections`.
-
-When comparing worker counts in load tests, keep the total number of connections the same. Otherwise the test changes two things at once.
+- If the process crashes, Docker Compose restarts it.
+- On `SIGTERM` or `SIGINT`, it stops accepting requests, finishes the active ones and closes its database connections. See [App lifecycle](#app-lifecycle).
+- `DB_POOL_SIZE` must stay below PostgreSQL's `max_connections`.
 
 Worker threads help with CPU-heavy work, while this server mostly waits for the database. They are only used in an [experiment](./overview.md#experiments).
 
@@ -155,14 +146,14 @@ db → repository → use cases → routes
 The repository and use cases are factory functions that receive their dependencies as arguments. Only the repository gets `db`. `app.ts` wires everything once at startup and passes the use cases to the routes plugin as options:
 
 ```ts
-export function buildApp({ db, config, serverOptions }: AppDeps) {
+export function buildApp({ db, config, metrics, serverOptions }: AppDeps) {
   const app = Fastify(serverOptions);
   app.addHook('onClose', () => db.destroy());
 
   const urls = makeUrlRepository(db);
 
   app.register(urlRoutes, {
-    createUrl: makeCreateUrl({ urls, generateCode }),
+    createUrl: makeCreateUrl({ urls, generateCode, onCollision: metrics.countCollision }),
     getUrl: makeGetUrl({ urls }),
   });
 
@@ -170,14 +161,14 @@ export function buildApp({ db, config, serverOptions }: AppDeps) {
 }
 ```
 
-The example is simplified: it leaves out the error handler, metrics and passing config values.
+The example is simplified: it leaves out the error handler, the request metrics hook and passing config values.
 
 - **Fastify plugins are for HTTP, not for sharing dependencies.** We do not use `fastify.decorate('db', db)`. With arguments, a missing dependency is a compile error, and routes cannot skip the use cases and query the database directly. Reconsider this if many plugins need `db`.
 - **No classes, base use case or DI container.** Because `generateCode` is injected, the worker threads experiment can replace it without changing the use case.
 
 ### App lifecycle
 
-In each worker, `server.ts` loads the config, creates `db` and the server options, passes them to `buildApp` and opens the port. On `SIGTERM` it calls `app.close()`. Fastify finishes active requests, then the `onClose` hook closes the database connections.
+`server.ts` loads the config, creates the metrics, `db` and the server options, and passes them to `buildApp`. It also builds the metrics app, then opens both ports. On `SIGTERM` or `SIGINT` it calls `app.close()`. Fastify finishes active requests and their responses close the connection (`Connection: close`), so keep-alive clients do not delay the exit. Then the `onClose` hook closes the database connections, and the metrics app closes last.
 
 `app.ts` does not open a port or create the database connection, so tests can build the same app with their own `db` and options.
 
@@ -299,8 +290,7 @@ The User entity from the design is not stored in v0, because accounts are out of
 | `BASE_URL` | Prefix of returned short URLs, for example `http://localhost:3000` |
 | `PORT` | Public HTTP port |
 | `METRICS_PORT` | Port for `/metrics` |
-| `WORKERS` | Number of worker processes |
-| `DB_POOL_SIZE` | Connections per worker |
+| `DB_POOL_SIZE` | Maximum number of database connections |
 | `SHORT_CODE_LENGTH` | Length of generated codes, default 7 |
 | `LOG_LEVEL` | Pino log level |
 
@@ -315,7 +305,6 @@ export const config = {
   http: { port: env.PORT, baseUrl: env.BASE_URL },
   metrics: { port: env.METRICS_PORT },
   db: { url: env.DATABASE_URL, poolSize: env.DB_POOL_SIZE },
-  cluster: { workers: env.WORKERS },
   shortCode: { length: env.SHORT_CODE_LENGTH },
   log: { level: env.LOG_LEVEL },
 };
@@ -326,18 +315,25 @@ We use environment variables rather than a JSON file because the database passwo
 **Where values come from**
 
 - **Development:** a local `.env` file, loaded by Node.js itself with `node --env-file=.env src/server.ts`. No `dotenv` package.
-- **Docker:** `docker-compose.yml` passes the variables to the container. Values that load tests change are written as `${WORKERS:-1}`, so they can be set per run: `WORKERS=4 docker compose up`.
+- **Docker:** `docker-compose.yml` passes the variables to the container. Values that load tests change are written as `${DB_POOL_SIZE:-10}`, so they can be set per run: `DB_POOL_SIZE=20 docker compose up`.
 - **Git:** `.env.example` is committed, `.env` is ignored.
 
 ## Observability
 
-A scrape of the shared port would reach only one random worker. Instead, the primary process collects metrics from all workers with `clusterMetrics()` and serves them at `/metrics` on `METRICS_PORT`.
+The server exposes `/metrics` on a separate port, `METRICS_PORT`, so metrics are not reachable through the public one.
 
-- Request duration histogram by method, route and status. It gives requests per second, error rate and p50, p95 and p99.
-- Counter of short code collisions.
-- Default Node.js process metrics: CPU, memory, event loop lag.
+| Metric | Type | Labels | Shows |
+| --- | --- | --- | --- |
+| `http_request_duration_seconds` | histogram | `method`, `route`, `status` | Requests per second, error rate, p50, p95 and p99 |
+| `db_query_duration_seconds` | histogram | `operation`, `result` | Query latency, without waiting for a connection |
+| `db_pool_connections` | gauge | `state`: `active`, `idle` | How full the connection pool is |
+| `db_pool_waiting_requests` | gauge | | Requests waiting for a database connection |
+| `short_code_collisions_total` | counter | | Generated codes that were already taken |
+| `nodejs_*`, `process_*` | mixed | | Client defaults: CPU, memory, GC, event loop lag and utilization |
 
-The route label is the pattern `/:shortCode`, never the real path. Otherwise each short code would create a new time series.
+Event loop utilization, query latency and waiting requests together show whether Node.js, the pool or the database is the bottleneck.
+
+The route label is the pattern `/:shortCode`, never the real path. Otherwise each short code would create a new time series. Requests that match no route are labeled `unmatched`.
 
 Logs are JSON from Pino, written to stdout.
 
@@ -354,7 +350,7 @@ Compose services: `caddy`, `server`, `migrate` (runs once, before `server`), `po
 2. PostgreSQL in Compose, first migration, Kysely setup.
 3. `POST /urls` with generated codes, then custom aliases and expiration.
 4. `GET /:shortCode`.
-5. Cluster mode and graceful shutdown.
+5. Graceful shutdown.
 6. Metrics, VictoriaMetrics and Grafana dashboard.
 7. Client UI.
 8. Full Docker Compose setup with Caddy.
@@ -366,7 +362,7 @@ Compose services: `caddy`, `server`, `migrate` (runs once, before `server`), `po
 Product scope is in [overview.md](./overview.md#requirements). On the architecture side, v0 also has:
 
 - No cache, message queue or read replicas
-- No load balancer or second server machine
+- No `node:cluster`, load balancer or second server instance
 - No cleanup job for expired URLs
 - No rate limiting
 - No SSR or client-side routing

@@ -30,6 +30,8 @@ pnpm dev                                   # http://localhost:3000
 
 Check that it works: `curl http://localhost:3000/_health`
 
+Metrics: `curl http://localhost:9100/metrics`
+
 ## Commands
 
 | Command | Where | What it does |

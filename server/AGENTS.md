@@ -33,13 +33,14 @@ server/
 │   ├── test.sh               # Runs tests, optionally filtered by name
 │   └── truncate-db.sh        # Empties the development database
 ├── src/
-│   ├── server.ts             # Entry point: primary forks workers, workers start the app
+│   ├── server.ts             # Entry point: starts the app, handles shutdown
 │   ├── app.ts                # Builds the Fastify app: wiring, metrics hook
 │   ├── error-handler.ts      # Maps errors to status codes and error codes
 │   ├── server-options.ts     # Fastify constructor options
 │   ├── zod-adapter.ts        # Connects Zod schemas to Fastify validation and types
 │   ├── config.ts             # The only place that reads process.env
 │   ├── metrics.ts            # Metric definitions
+│   ├── metrics-app.ts        # Serves /metrics on its own port
 │   ├── db.ts                 # Kysely instance and table types
 │   └── urls/
 │       ├── routes.ts         # Fastify plugin: schemas, status codes
@@ -84,7 +85,7 @@ server/
 - Change the schema only through SQL migrations. Never edit an applied migration; add a new one.
 - Update the table types in `db.ts` in the same commit as the migration.
 - Use snake_case in SQL and camelCase in TypeScript. `CamelCasePlugin` converts.
-- Do not keep state between requests in memory. Other workers do not see it.
+- Do not keep state between requests in memory. Other server instances would not see it.
 
 ## Tests
 
