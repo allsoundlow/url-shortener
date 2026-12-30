@@ -9,7 +9,7 @@ Current version: v0, in progress. See [overview](docs/overview.md) for goals and
 - **Server:** Node.js, TypeScript, Fastify, Zod
 - **Database:** PostgreSQL, with Kysely and node-pg-migrate
 - **Client (planned):** React, Vite, Tailwind CSS, shadcn/ui
-- **Monitoring (planned):** VictoriaMetrics, Grafana
+- **Monitoring:** VictoriaMetrics, Grafana
 
 ## Prerequisites
 
@@ -21,7 +21,7 @@ Current version: v0, in progress. See [overview](docs/overview.md) for goals and
 
 ```sh
 pnpm install
-docker compose up -d                       # PostgreSQL on port 5433
+docker compose up -d                       # PostgreSQL, VictoriaMetrics, Grafana
 cp server/.env.example server/.env
 cd server
 pnpm migrate up                            # create tables
@@ -32,13 +32,15 @@ Check that it works: `curl http://localhost:3000/_health`
 
 Metrics: `curl http://localhost:9100/metrics`
 
+Dashboard: <http://localhost:3001/d/bitly-server>, no login. VictoriaMetrics UI: <http://localhost:8428/vmui>
+
 ## Commands
 
 | Command | Where | What it does |
 | --- | --- | --- |
 | `pnpm dev` | `server/` | Start the server, restart on changes |
 | `pnpm migrate up` | `server/` | Apply migrations |
-| `scripts/truncate-db.sh` | `server/` | Delete all rows from the development database |
+| `scripts/truncate-db.sh` | `server/` | Rebuild the development database: drop everything, run all migrations, add 10 demo URLs |
 | `pnpm test` | `server/` | Run tests, needs PostgreSQL running |
 | `pnpm test -g "alias"` | `server/` | Run only tests whose name matches |
 | `pnpm typecheck` | `server/` | Check types |
