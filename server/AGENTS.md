@@ -11,7 +11,7 @@ Node.js 26 LTS, TypeScript without a build step, Fastify, Zod, Kysely + `pg`, no
 ## Commands
 
 - `pnpm dev`: start with `.env`, restart on changes
-- `pnpm test`: all tests, needs the test database
+- `pnpm test`: all tests, needs the test database. `pnpm test -g "alias"` runs only tests whose name matches the regular expression
 - `pnpm typecheck`: `tsc --noEmit`
 - `pnpm migrate up`: apply migrations (`down` reverts the last one, `create <name> -j sql` adds one)
 - `scripts/truncate-db.sh`: delete all rows from the development database, keep the schema
@@ -30,6 +30,7 @@ server/
 ├── .env.example              # All variables with development values
 ├── migrations/               # SQL migrations
 ├── scripts/
+│   ├── test.sh               # Runs tests, optionally filtered by name
 │   └── truncate-db.sh        # Empties the development database
 ├── src/
 │   ├── server.ts             # Entry point: primary forks workers, workers start the app

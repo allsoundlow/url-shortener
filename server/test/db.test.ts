@@ -37,7 +37,7 @@ test('short_url is unique and case-sensitive', async () => {
 
 test('app.close() destroys the db', async () => {
   const appDb = createDb(testConfig);
-  const app = buildApp({ db: appDb, serverOptions: { logger: false } });
+  const app = buildApp({ db: appDb, config: testConfig, serverOptions: { logger: false } });
   await sql`SELECT 1`.execute(appDb);
 
   await app.close();
