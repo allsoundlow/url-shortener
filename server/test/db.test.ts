@@ -5,9 +5,10 @@ import { sql } from 'kysely';
 
 import { buildApp } from '../src/app.ts';
 import { createDb } from '../src/db.ts';
+import { makeMetrics } from '../src/metrics.ts';
 import { testConfig } from './test-config.ts';
 
-const db = createDb(testConfig);
+const db = createDb(testConfig, makeMetrics());
 
 beforeEach(() => sql`TRUNCATE urls`.execute(db));
 after(() => db.destroy());
@@ -36,8 +37,13 @@ test('short_url is unique and case-sensitive', async () => {
 });
 
 test('app.close() destroys the db', async () => {
-  const appDb = createDb(testConfig);
-  const app = buildApp({ db: appDb, config: testConfig, serverOptions: { logger: false } });
+  const appDb = createDb(testConfig, makeMetrics());
+  const app = buildApp({
+    db: appDb,
+    config: testConfig,
+    metrics: makeMetrics(),
+    serverOptions: { logger: false },
+  });
   await sql`SELECT 1`.execute(appDb);
 
   await app.close();

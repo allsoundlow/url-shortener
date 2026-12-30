@@ -40,6 +40,7 @@ server/
 │   ├── zod-adapter.ts        # Connects Zod schemas to Fastify validation and types
 │   ├── config.ts             # The only place that reads process.env
 │   ├── metrics.ts            # Metric definitions
+│   ├── metrics-app.ts        # Serves /metrics on its own port
 │   ├── db.ts                 # Kysely instance and table types
 │   └── urls/
 │       ├── routes.ts         # Fastify plugin: schemas, status codes

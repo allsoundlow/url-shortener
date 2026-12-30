@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 
 import { buildApp } from '../../src/app.ts';
 import { createDb } from '../../src/db.ts';
+import { makeMetrics } from '../../src/metrics.ts';
 import { buildTestApp } from '../build-test-app.ts';
 import { testConfig } from '../test-config.ts';
 import { setup } from '../test-data.ts';
@@ -12,7 +13,7 @@ import { setup } from '../test-data.ts';
 const longUrl = 'https://example.com/long/path';
 
 describe('POST /urls', () => {
-  const db = createDb(testConfig);
+  const db = createDb(testConfig, makeMetrics());
   const app = buildTestApp();
 
   beforeEach(setup(db, { urls: [{ shortUrl: 'taken' }] }));
@@ -103,10 +104,11 @@ describe('POST /urls', () => {
   });
 
   test('returns 500 without details if the database fails', async (t) => {
-    const brokenDb = createDb(testConfig);
+    const brokenDb = createDb(testConfig, makeMetrics());
     const brokenApp = buildApp({
       db: brokenDb,
       config: testConfig,
+      metrics: makeMetrics(),
       serverOptions: { logger: false },
     });
     t.after(() => brokenApp.close());
@@ -122,7 +124,7 @@ describe('POST /urls', () => {
 });
 
 describe('GET /:shortCode', () => {
-  const db = createDb(testConfig);
+  const db = createDb(testConfig, makeMetrics());
   const app = buildTestApp();
 
   before(

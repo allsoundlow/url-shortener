@@ -146,14 +146,14 @@ db → repository → use cases → routes
 The repository and use cases are factory functions that receive their dependencies as arguments. Only the repository gets `db`. `app.ts` wires everything once at startup and passes the use cases to the routes plugin as options:
 
 ```ts
-export function buildApp({ db, config, serverOptions }: AppDeps) {
+export function buildApp({ db, config, metrics, serverOptions }: AppDeps) {
   const app = Fastify(serverOptions);
   app.addHook('onClose', () => db.destroy());
 
   const urls = makeUrlRepository(db);
 
   app.register(urlRoutes, {
-    createUrl: makeCreateUrl({ urls, generateCode }),
+    createUrl: makeCreateUrl({ urls, generateCode, onCollision: metrics.countCollision }),
     getUrl: makeGetUrl({ urls }),
   });
 
@@ -161,14 +161,14 @@ export function buildApp({ db, config, serverOptions }: AppDeps) {
 }
 ```
 
-The example is simplified: it leaves out the error handler, metrics and passing config values.
+The example is simplified: it leaves out the error handler, the request metrics hook and passing config values.
 
 - **Fastify plugins are for HTTP, not for sharing dependencies.** We do not use `fastify.decorate('db', db)`. With arguments, a missing dependency is a compile error, and routes cannot skip the use cases and query the database directly. Reconsider this if many plugins need `db`.
 - **No classes, base use case or DI container.** Because `generateCode` is injected, the worker threads experiment can replace it without changing the use case.
 
 ### App lifecycle
 
-`server.ts` loads the config, creates `db` and the server options, passes them to `buildApp` and opens the port. On `SIGTERM` or `SIGINT` it calls `app.close()`. Fastify finishes active requests and their responses close the connection (`Connection: close`), so keep-alive clients do not delay the exit. Then the `onClose` hook closes the database connections.
+`server.ts` loads the config, creates the metrics, `db` and the server options, and passes them to `buildApp`. It also builds the metrics app, then opens both ports. On `SIGTERM` or `SIGINT` it calls `app.close()`. Fastify finishes active requests and their responses close the connection (`Connection: close`), so keep-alive clients do not delay the exit. Then the `onClose` hook closes the database connections, and the metrics app closes last.
 
 `app.ts` does not open a port or create the database connection, so tests can build the same app with their own `db` and options.
 
@@ -322,12 +322,18 @@ We use environment variables rather than a JSON file because the database passwo
 
 The server exposes `/metrics` on a separate port, `METRICS_PORT`, so metrics are not reachable through the public one.
 
-- Request duration histogram by method, route and status. It gives requests per second, error rate and p50, p95 and p99.
-- Counter of short code collisions.
-- Default Node.js process metrics: CPU, memory, event loop lag.
-- Event loop utilization and the number of requests waiting for a database connection. They show whether Node.js or the database is the bottleneck.
+| Metric | Type | Labels | Shows |
+| --- | --- | --- | --- |
+| `http_request_duration_seconds` | histogram | `method`, `route`, `status` | Requests per second, error rate, p50, p95 and p99 |
+| `db_query_duration_seconds` | histogram | `operation`, `result` | Query latency, without waiting for a connection |
+| `db_pool_connections` | gauge | `state`: `active`, `idle` | How full the connection pool is |
+| `db_pool_waiting_requests` | gauge | | Requests waiting for a database connection |
+| `short_code_collisions_total` | counter | | Generated codes that were already taken |
+| `nodejs_*`, `process_*` | mixed | | Client defaults: CPU, memory, GC, event loop lag and utilization |
 
-The route label is the pattern `/:shortCode`, never the real path. Otherwise each short code would create a new time series.
+Event loop utilization, query latency and waiting requests together show whether Node.js, the pool or the database is the bottleneck.
+
+The route label is the pattern `/:shortCode`, never the real path. Otherwise each short code would create a new time series. Requests that match no route are labeled `unmatched`.
 
 Logs are JSON from Pino, written to stdout.
 

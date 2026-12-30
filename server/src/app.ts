@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import type { Config } from './config.ts';
 import type { Db } from './db.ts';
 import { handleError } from './error-handler.ts';
+import type { Metrics } from './metrics.ts';
 import { makeCreateUrl } from './urls/create-url.ts';
 import { makeGetUrl } from './urls/get-url.ts';
 import { makeUrlRepository } from './urls/repository.ts';
@@ -13,13 +14,15 @@ import { zodValidatorCompiler } from './zod-adapter.ts';
 type AppDeps = {
   db: Db;
   config: Pick<Config, 'http' | 'shortCode'>;
+  metrics: Pick<Metrics, 'observeRequest' | 'countCollision'>;
   serverOptions: FastifyServerOptions;
 };
 
-export function buildApp({ db, config, serverOptions }: AppDeps): FastifyInstance {
+export function buildApp({ db, config, metrics, serverOptions }: AppDeps): FastifyInstance {
   const app = Fastify(serverOptions);
   closeConnectionsOnShutdown(app);
   app.addHook('onClose', () => db.destroy());
+  app.addHook('onResponse', async (request, reply) => metrics.observeRequest(request, reply));
   app.setValidatorCompiler(zodValidatorCompiler);
   app.setErrorHandler(handleError);
 
@@ -31,6 +34,7 @@ export function buildApp({ db, config, serverOptions }: AppDeps): FastifyInstanc
     createUrl: makeCreateUrl({
       urls,
       generateCode: (longUrl) => generateShortCode(longUrl, config.shortCode.length),
+      onCollision: metrics.countCollision,
     }),
     getUrl: makeGetUrl({ urls }),
     baseUrl: config.http.baseUrl,
