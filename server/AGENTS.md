@@ -34,7 +34,8 @@ server/
 │   └── truncate-db.sh        # Empties the development database
 ├── src/
 │   ├── server.ts             # Entry point: primary forks workers, workers start the app
-│   ├── app.ts                # Builds the Fastify app: wiring, error handler, metrics hook
+│   ├── app.ts                # Builds the Fastify app: wiring, metrics hook
+│   ├── error-handler.ts      # Maps errors to status codes and error codes
 │   ├── server-options.ts     # Fastify constructor options
 │   ├── zod-adapter.ts        # Connects Zod schemas to Fastify validation and types
 │   ├── config.ts             # The only place that reads process.env
@@ -69,7 +70,7 @@ server/
 
 - Validate requests with Zod schemas in routes, through `zod-adapter.ts`. Do not validate again in use cases.
 - Do not put Zod schemas in `schema.response`.
-- Throw domain errors such as `AliasTakenError` from use cases. Only the error handler in `app.ts` maps them to status codes.
+- Throw domain errors such as `AliasTakenError` from use cases. Only the error handler in `error-handler.ts` maps them to status codes.
 - Do not catch an error only to log and rethrow it.
 
 ## Configuration

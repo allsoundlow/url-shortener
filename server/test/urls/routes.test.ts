@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { after, beforeEach, describe, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 
 import { sql } from 'kysely';
 
@@ -119,4 +119,60 @@ describe('POST /urls', () => {
     assert.equal(response.statusCode, 500);
     assert.deepEqual(response.json(), { error: 'INTERNAL_ERROR', message: 'Something went wrong' });
   });
+});
+
+describe('GET /:shortCode', () => {
+  const db = createDb(testConfig);
+  const app = buildTestApp();
+
+  before(
+    setup(db, {
+      urls: [
+        { shortUrl: 'my_custom-1', longUrl: 'https://example.com/%C3%A9%00/a?b=c%20d#e' },
+        { shortUrl: 'expired', expiresAt: new Date('2020-01-01T00:00:00Z') },
+      ],
+    }),
+  );
+  after(async () => {
+    await app.close();
+    await db.destroy();
+  });
+
+  const get = (path: string) => app.inject({ method: 'GET', url: path });
+
+  test('returns 302 with the unchanged long URL', async () => {
+    const response = await get('/my_custom-1');
+
+    assert.equal(response.statusCode, 302);
+    assert.equal(response.headers.location, 'https://example.com/%C3%A9%00/a?b=c%20d#e');
+  });
+
+  test('returns 404 if the code does not exist', async () => {
+    const response = await get('/unknown');
+
+    assert.equal(response.statusCode, 404);
+    assert.deepEqual(response.json(), {
+      error: 'URL_NOT_FOUND',
+      message: 'This short URL does not exist',
+    });
+  });
+
+  test('returns 410 if the URL has expired', async () => {
+    const response = await get('/expired');
+
+    assert.equal(response.statusCode, 410);
+    assert.deepEqual(response.json(), {
+      error: 'URL_EXPIRED',
+      message: 'This short URL has expired',
+    });
+  });
+
+  for (const path of ['/a%00b', '/favicon.ico', '/_private']) {
+    test(`returns 400 for an invalid code: ${path}`, async () => {
+      const response = await get(path);
+
+      assert.equal(response.statusCode, 400);
+      assert.equal(response.json().error, 'INVALID_REQUEST');
+    });
+  }
 });

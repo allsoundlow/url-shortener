@@ -267,7 +267,7 @@ All errors have the same shape:
 }
 ```
 
-One Fastify error handler in `app.ts` builds these responses. Details of `500` errors go to the logs, not to the client.
+One Fastify error handler in `error-handler.ts` builds these responses. Details of `500` errors go to the logs, not to the client.
 
 ## Data model
 
