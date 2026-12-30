@@ -179,7 +179,7 @@ The example is simplified: it leaves out the error handler, metrics and passing 
 
 In each worker, `server.ts` loads the config, creates `db` and the server options, passes them to `buildApp` and opens the port. On `SIGTERM` it calls `app.close()`. Fastify finishes active requests, then the `onClose` hook closes the database connections.
 
-`app.ts` does not open a port or create the database connection, so tests can build the same app with their own `db` and options. See [Test setup](#test-setup).
+`app.ts` does not open a port or create the database connection, so tests can build the same app with their own `db` and options.
 
 ### Server options
 
@@ -347,36 +347,6 @@ Logs are JSON from Pino, written to stdout.
 - **Load testing:** the server, database and monitoring run with Docker Compose inside Docker's local virtual machine, limited to 2 CPUs and 4 GB of memory for now. Requests are sent from the host machine, so the load generator does not compete with the server for the VM's resources.
 
 Compose services: `caddy`, `server`, `migrate` (runs once, before `server`), `postgres`, `victoriametrics`, `grafana`.
-
-## Testing
-
-- **Unit:** code generation and validation rules. No database.
-- **Use case:** collision retries, with a real repository and a fake `generateCode` that returns codes already in the table. This covers both a successful retry and giving up after 5 attempts.
-- **Integration:** routes through Fastify's `inject`, without opening a port. They cover the success responses and the `400`, `404`, `409` and `410` errors.
-- **Load:** see [overview.md](./overview.md#load-testing-and-monitoring).
-
-### Test setup
-
-Tests use a real PostgreSQL with a separate test database, so they never touch development data. Migrations run once before the tests.
-
-`build-test-app.ts` builds the real app with test values:
-
-```ts
-export function buildTestApp() {
-  const db = createDb(testConfig);
-  return buildApp({ db, config: testConfig, serverOptions: { logger: false } });
-}
-```
-
-- Each test app gets its own connection pool, because `app.close()` closes the pool it was given. All pools connect to the same test database.
-- The `urls` table is truncated before each test.
-- Test files run one at a time, because they share the table.
-
-Which tests use the database:
-
-- **Unit tests** never touch it. They cover pure code: `short-code.ts` and validation schemas.
-- **Use case and integration tests** use the real test database. Each test inserts the rows it needs first, for example an expired URL to check `410`.
-- **Do not replace the database with a fake** `db` or repository object. A fake cannot prove that the unique index and `ON CONFLICT` work.
 
 ## Implementation sequence
 

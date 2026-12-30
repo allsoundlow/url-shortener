@@ -2,8 +2,10 @@ import {
   CamelCasePlugin,
   type ColumnType,
   type GeneratedAlways,
+  type Insertable,
   Kysely,
   PostgresDialect,
+  type Selectable,
 } from 'kysely';
 import { Pool } from 'pg';
 
@@ -19,6 +21,8 @@ type UrlsTable = {
 };
 
 type Database = { urls: UrlsTable };
+export type Url = Selectable<UrlsTable>;
+export type NewUrl = Insertable<UrlsTable>;
 
 export type Db = Kysely<Database>;
 

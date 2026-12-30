@@ -2,7 +2,7 @@
 
 Fastify service for Bitly. Read [../AGENTS.md](../AGENTS.md) first: universal rules live there. This file adds backend rules.
 
-Design, API contract, data model and test setup are in [architecture.md](../docs/architecture.md). Read it before changing behavior.
+Design, API contract and data model are in [architecture.md](../docs/architecture.md). Read it before changing behavior.
 
 ## Stack
 
@@ -87,7 +87,8 @@ server/
 ## Tests
 
 - Unit tests cover pure code and never touch the database.
-- Use case and route tests use the real test database. Insert the rows each test needs; do not fake `db` or the repository.
+- Use case and route tests use the real test database. Do not fake `db` or the repository.
+- Seed rows per `describe` with `before(setup(db, data))` from `test/test-data.ts`. Use `beforeEach` if the tests change rows. Set every field you assert on in `data`; `setup` fills the rest with defaults.
 - Test routes with `inject` through `buildTestApp()`, and close the app after the test.
 - Mirror `src/`: `src/urls/create-url.ts` → `test/urls/create-url.test.ts`.
 
