@@ -18,7 +18,8 @@ Node.js 26 LTS, TypeScript without a build step, Fastify, Zod, Kysely + `pg`, no
 
 From the repo root:
 
-- `docker compose up -d`: start PostgreSQL (port 5433), VictoriaMetrics (8428), Grafana (3001) and metrics exporters
+- `docker compose up -d`: start what `pnpm dev` needs: PostgreSQL (port 5433), VictoriaMetrics (8428), Grafana (3001) and metrics exporters
+- `docker compose --profile full up -d --build`: run everything in Docker: the above plus migrations, server (3000) and UI (8080)
 - `pnpm lint`, `pnpm format`: ESLint and Prettier for the whole repo
 
 Run `pnpm typecheck`, `pnpm test` and `pnpm lint` before calling a task done.

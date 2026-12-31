@@ -17,7 +17,21 @@ Current version: v0, in progress. See [overview](docs/overview.md) for goals and
 - pnpm 12 (`npm i -g pnpm`)
 - Docker with Compose
 
-## Getting started
+Running everything in Docker needs only Docker.
+
+## Run everything in Docker
+
+```sh
+docker compose --profile full up -d --build
+```
+
+UI: <http://localhost:8080>. Short links open the server directly: `http://localhost:3000/<code>`. Migrations run before the server starts.
+
+Override settings per run: `DB_POOL_SIZE=20 docker compose --profile full up -d`. Also `SHORT_CODE_LENGTH` and `LOG_LEVEL`.
+
+## Development
+
+The server and the UI run on the host, PostgreSQL and monitoring in Docker. If the full setup is running, stop its app first, because it uses the same ports: `docker compose stop caddy server`. Both setups share one database.
 
 ```sh
 pnpm install
