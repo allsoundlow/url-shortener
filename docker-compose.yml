@@ -1,4 +1,52 @@
 services:
+  # Profile "full" runs the whole application, for load testing. Without it, only PostgreSQL and
+  # monitoring start: in development the server and UI run on the host.
+  caddy:
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on:
+      - server
+
+  server:
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      DATABASE_URL: postgres://bitly:bitly@postgres:5432/bitly
+      # Load tests change these per run: DB_POOL_SIZE=20 docker compose --profile full up -d
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      SHORT_CODE_LENGTH: ${SHORT_CODE_LENGTH:-7}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Short links open the server directly, so this is its published port, not Caddy's.
+      BASE_URL: http://localhost:3000
+      PORT: 3000
+      METRICS_PORT: 9100
+    ports:
+      - '127.0.0.1:3000:3000'
+      - '127.0.0.1:9100:9100'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  # Runs once, before the server.
+  migrate:
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    command: ['node', 'node_modules/node-pg-migrate/bin/node-pg-migrate.js', 'up']
+    environment:
+      DATABASE_URL: postgres://bitly:bitly@postgres:5432/bitly
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:18.7-alpine
     environment:

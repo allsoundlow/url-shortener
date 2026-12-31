@@ -317,7 +317,7 @@ We use environment variables rather than a JSON file because the database passwo
 **Where values come from**
 
 - **Development:** a local `.env` file, loaded by Node.js itself with `node --env-file=.env src/server.ts`. No `dotenv` package.
-- **Docker:** `docker-compose.yml` passes the variables to the container. Values that load tests change are written as `${DB_POOL_SIZE:-10}`, so they can be set per run: `DB_POOL_SIZE=20 docker compose up`.
+- **Docker:** `docker-compose.yml` passes the variables to the container. Values that load tests change are written as `${DB_POOL_SIZE:-10}`, so they can be set per run: `DB_POOL_SIZE=20 docker compose --profile full up -d`.
 - **Git:** `.env.example` is committed, `.env` is ignored.
 
 ## Observability
@@ -345,10 +345,15 @@ Logs are JSON from Pino, written to stdout.
 
 ## Environments
 
-- **Development:** the Node.js server and the Vite dev server run directly on the local machine. VictoriaMetrics runs in Docker and scrapes the server through `host.docker.internal`.
+- **Development:** the Node.js server and the Vite dev server run directly on the local machine. VictoriaMetrics runs in Docker and scrapes the server through `host.docker.internal`. The Compose server publishes the same port on `127.0.0.1`, so one scrape config covers both.
 - **Load testing:** the server, database and monitoring run with Docker Compose inside Docker's local virtual machine, limited to 2 CPUs and 4 GB of memory for now. Requests are sent from the host machine, so the load generator does not compete with the server for the VM's resources.
 
-Compose services: `caddy`, `server`, `migrate` (runs once, before `server`), `postgres`, `postgres-exporter`, `cadvisor`, `victoriametrics`, `grafana`.
+Compose services:
+
+- Always: `postgres`, `postgres-exporter`, `cadvisor`, `victoriametrics`, `grafana`. This is all development needs.
+- With `--profile full`, for load testing: also `migrate` (runs once, before `server`), `server` and `caddy`.
+
+Both setups share the same database and metrics volumes.
 
 ## Implementation sequence
 
