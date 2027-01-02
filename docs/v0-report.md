@@ -25,17 +25,19 @@ Everything runs on one laptop, in a Docker VM with 8 CPUs and 8 GB of memory.
 
 ![Grafana: 1, 2 and 3 Node.js servers](./v0-bottleneck.png)
 
-| Node.js servers | Requests per second | Event loop utilization | PostgreSQL CPU | Query time p95 | Bottleneck |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 8.4K | **98%** | 60% | 4.8 ms | Node.js |
-| 2 | 12.1K | 84% | **88%** | 8.8 ms | PostgreSQL |
-| 3 | 10.7K | 72% | **85%** | 16.8 ms | PostgreSQL |
+| Node.js servers | Requests per second | Event loop utilization | PostgreSQL CPU | Query time p95 | Connections in use | Requests waiting for a connection | Bottleneck |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 8.4K | **98%** | 60% | 4.8 ms | 20 | 43 | Node.js |
+| 2 | 12.1K | 84% | **88%** | 8.8 ms | 37 | 31 | PostgreSQL |
+| 3 | 10.7K | 72% | **85%** | 16.8 ms | 50 | 22 | PostgreSQL |
 
 Averages of two runs, the first is shown above. None of the 5.5M requests failed.
 
 - **1 server:** Node.js is full, PostgreSQL has room.
 - **2 servers:** about 45% more requests, not 100%. PostgreSQL is almost full.
 - **3 servers:** no more requests, only slower queries. Node.js waits for PostgreSQL.
+
+3 servers use more connections and fewer requests wait for one, but requests per second don't grow. Connections are not the limit.
 
 ## Next: cache reads in v1
 
