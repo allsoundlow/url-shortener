@@ -1,16 +1,21 @@
 services:
   # Profile "full" runs the whole application, for load testing. Without it, only PostgreSQL and
   # monitoring start: in development the server and UI run on the host.
-  caddy:
+  # The only entry point: serves the UI and balances API requests and short links between servers.
+  nginx:
     profiles: [full]
     build:
       context: .
-      dockerfile: client/Dockerfile
+      dockerfile: nginx/Dockerfile
+    # No outside DNS, only container names. Otherwise, with no server running, Docker asks the
+    # host's DNS for "server" and may get a stranger's address.
+    dns: 127.0.0.1
     ports:
       - '127.0.0.1:8080:80'
     depends_on:
       - server
 
+  # No published ports, so several copies can run: docker compose --profile full up -d --scale server=3
   server:
     profiles: [full]
     build:
@@ -22,13 +27,10 @@ services:
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
       SHORT_CODE_LENGTH: ${SHORT_CODE_LENGTH:-7}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      # Short links open the server directly, so this is its published port, not Caddy's.
-      BASE_URL: http://localhost:3000
+      # The published port of nginx.
+      BASE_URL: http://localhost:8080
       PORT: 3000
       METRICS_PORT: 9100
-    ports:
-      - '127.0.0.1:3000:3000'
-      - '127.0.0.1:9100:9100'
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -49,6 +51,8 @@ services:
 
   postgres:
     image: postgres:18.7-alpine
+    # Two cores, like a small database machine. Otherwise it would take every core the servers leave.
+    cpuset: '0-1'
     environment:
       POSTGRES_USER: bitly
       POSTGRES_PASSWORD: bitly
@@ -88,11 +92,17 @@ services:
 
   victoriametrics:
     image: victoriametrics/victoria-metrics:v1.159.0
+    # Same as in nginx: "server" must only mean our containers.
+    dns: 127.0.0.1
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     command:
       - '-storageDataPath=/storage'
       # The default is one month. Longer, so later versions can be compared with the v0 baseline.
       - '-retentionPeriod=1y'
       - '-promscrape.config=/etc/victoriametrics/scrape.yml'
+      # How soon new server containers are found. The default is 30 seconds.
+      - '-promscrape.dnsSDCheckInterval=5s'
     ports:
       - '127.0.0.1:8428:8428'
     volumes:

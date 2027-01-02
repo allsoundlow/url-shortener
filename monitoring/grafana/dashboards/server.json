@@ -177,7 +177,9 @@
         "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
-      "targets": [{ "refId": "A", "expr": "db_pool_connections", "legendFormat": "{{state}}" }],
+      "targets": [
+        { "refId": "A", "expr": "db_pool_connections", "legendFormat": "{{state}} {{instance}}" }
+      ],
       "id": 7
     },
     {
@@ -198,7 +200,9 @@
         "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] },
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
-      "targets": [{ "refId": "A", "expr": "db_pool_waiting_requests", "legendFormat": "waiting" }],
+      "targets": [
+        { "refId": "A", "expr": "db_pool_waiting_requests", "legendFormat": "{{instance}}" }
+      ],
       "id": 8
     },
     {
@@ -222,7 +226,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(short_code_collisions_total[$__rate_interval])",
+          "expr": "sum(rate(short_code_collisions_total[$__rate_interval]))",
           "legendFormat": "collisions"
         }
       ],
@@ -452,7 +456,7 @@
         {
           "refId": "A",
           "expr": "rate(nodejs_eventloop_utilization_summary_sum[$__rate_interval]) / rate(nodejs_eventloop_utilization_summary_count[$__rate_interval])",
-          "legendFormat": "utilization"
+          "legendFormat": "{{instance}}"
         }
       ],
       "id": 11
@@ -476,7 +480,7 @@
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
       "targets": [
-        { "refId": "A", "expr": "nodejs_eventloop_lag_p99_seconds", "legendFormat": "p99" }
+        { "refId": "A", "expr": "nodejs_eventloop_lag_p99_seconds", "legendFormat": "{{instance}}" }
       ],
       "id": 12
     },
@@ -502,7 +506,7 @@
         {
           "refId": "A",
           "expr": "rate(process_cpu_seconds_total{job=\"server\"}[$__rate_interval])",
-          "legendFormat": "cores"
+          "legendFormat": "{{instance}}"
         }
       ],
       "id": 13
@@ -529,9 +533,13 @@
         {
           "refId": "A",
           "expr": "process_resident_memory_bytes{job=\"server\"}",
-          "legendFormat": "resident"
+          "legendFormat": "resident {{instance}}"
         },
-        { "refId": "B", "expr": "nodejs_heap_size_used_bytes", "legendFormat": "heap used" }
+        {
+          "refId": "B",
+          "expr": "nodejs_heap_size_used_bytes",
+          "legendFormat": "heap used {{instance}}"
+        }
       ],
       "id": 14
     }

@@ -25,13 +25,15 @@ Running everything in Docker needs only Docker.
 docker compose --profile full up -d --build
 ```
 
-UI: <http://localhost:8080>. Short links open the server directly: `http://localhost:3000/<code>`. Migrations run before the server starts.
+UI: <http://localhost:8080>. Short links use the same address: `http://localhost:8080/<code>`. Migrations run before the server starts.
+
+Run several servers behind nginx: `docker compose --profile full up -d --no-recreate --scale server=3`.
 
 Override settings per run: `DB_POOL_SIZE=20 docker compose --profile full up -d`. Also `SHORT_CODE_LENGTH` and `LOG_LEVEL`.
 
 ## Development
 
-The server and the UI run on the host, PostgreSQL and monitoring in Docker. If the full setup is running, stop its app first, because it uses the same ports: `docker compose stop caddy server`. Both setups share one database.
+The server and the UI run on the host, PostgreSQL and monitoring in Docker. Both setups share one database and can run at the same time.
 
 ```sh
 pnpm install

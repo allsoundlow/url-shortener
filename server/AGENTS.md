@@ -15,11 +15,13 @@ Node.js 26 LTS, TypeScript without a build step, Fastify, Zod, Kysely + `pg`, no
 - `pnpm typecheck`: `tsc --noEmit`
 - `pnpm migrate up`: apply migrations (`down` reverts the last one, `create <name> -j sql` adds one)
 - `scripts/truncate-db.sh`: rebuild the development database: drop everything, run all migrations, add 10 demo URLs
+- `load-test/seed.sh [rows] [code length]`: replace all rows in the development database with generated ones (default 10M) and write URL files for `siege`
+- `load-test/run.sh health|reads|writes|mix [concurrency...]`: load test the Compose server, print a CSV row per level
 
 From the repo root:
 
 - `docker compose up -d`: start what `pnpm dev` needs: PostgreSQL (port 5433), VictoriaMetrics (8428), Grafana (3001) and metrics exporters
-- `docker compose --profile full up -d --build`: run everything in Docker: the above plus migrations, server (3000) and UI (8080)
+- `docker compose --profile full up -d --build`: run everything in Docker: the above plus migrations, server and nginx (8080), which serves the UI and balances load. Add `--no-recreate --scale server=3` for more servers
 - `pnpm lint`, `pnpm format`: ESLint and Prettier for the whole repo
 
 Run `pnpm typecheck`, `pnpm test` and `pnpm lint` before calling a task done.
@@ -29,6 +31,7 @@ Run `pnpm typecheck`, `pnpm test` and `pnpm lint` before calling a task done.
 ```text
 server/
 ├── .env.example              # All variables with development values
+├── load-test/                # Seed and siege scripts, siege config
 ├── migrations/               # SQL migrations
 ├── scripts/
 │   ├── test.sh               # Runs tests, optionally filtered by name

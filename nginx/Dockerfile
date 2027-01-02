@@ -9,6 +9,6 @@ RUN pnpm install --frozen-lockfile --filter bitly-client
 COPY client client
 RUN pnpm --filter bitly-client build
 
-FROM caddy:2.11.9-alpine
-COPY client/Caddyfile /etc/caddy/Caddyfile
+FROM nginx:1.31.11-alpine
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/client/dist /srv

@@ -15,7 +15,7 @@ The project runs only locally, but the code is written to production standards.
 - Build a stable proof of concept that covers the critical functional requirements.
 - Load test it, estimate its capacity and find its bottlenecks.
 
-v0 is not optimized: one Node.js process serves all requests, and each of them goes to one database. Its results are the baseline for later versions.
+v0 is not optimized: every request goes to one database. Its results are the baseline for later versions.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ The last two are targets for the whole project. v0 has a single server process a
 - Authentication and account management
 - Redirect analytics
 - Caching and database replication
-- Running several server processes: `node:cluster` or load balancing ([when to add it](#when-to-scale-the-server))
+- `node:cluster` ([when to add more servers](#when-to-scale-the-server))
 - Collecting traces in Uptrace (planned for a later version)
 
 ## High-level design
@@ -51,7 +51,8 @@ The image is the initial sketch. Where it differs from [architecture.md](./archi
 | Component | Responsibility | Technology |
 | --- | --- | --- |
 | Client | Web UI to create short URLs | React, Vite |
-| Server | Validates input, generates short codes, redirects | Node.js, one process |
+| Server | Validates input, generates short codes, redirects | Node.js, one process per container |
+| Proxy | Serves the UI, balances load between servers | nginx |
 | Storage | Stores URLs and guarantees unique short codes | PostgreSQL |
 
 ## Key decisions
@@ -62,7 +63,7 @@ The image is the initial sketch. Where it differs from [architecture.md](./archi
 | Uniqueness | Unique index in PostgreSQL, retry on collision | Concurrent requests can pick the same code, so the database decides |
 | Same long URL twice | Two different short URLs | Each can have its own expiration date |
 | Redirect | `302`, not `301` | Browsers may cache a `301` and skip our expiration check |
-| Scaling | One Node.js process | No evidence yet that Node.js is the bottleneck, and more processes mean more code to maintain |
+| Scaling | More server containers behind nginx | No extra code in the server, unlike `node:cluster` |
 | Reads | Always go to the database | Gives an honest baseline before adding a cache |
 
 ## Load testing and monitoring
@@ -71,7 +72,7 @@ Load is generated with `siege`, a CLI tool that can request random URLs from a f
 
 `siege` does not report latency percentiles, so the server exports them as metrics. VictoriaMetrics collects the metrics and Grafana shows them.
 
-We test three scenarios: reads only, writes only, and a mix of 100 reads per 1 write. The table is filled with 1M URLs first. Each one runs with increasing concurrency until latency or errors rise sharply.
+We test three scenarios: reads only, writes only, and a mix of 100 reads per 1 write. The table is filled with 10M URLs first. Each one runs with increasing concurrency until latency or errors rise sharply.
 
 Before the baseline, we run the same load against `GET /_health`. This shows the limit of `siege` and Docker networking. Results close to that limit measure the tools, not our system.
 
@@ -88,7 +89,7 @@ The result of v0 is a short report with the VM size, the maximum stable load, th
 
 ## When to scale the server
 
-More Node.js processes help only if Node.js itself is the limit. We consider them in a later version if load tests show all of these. The thresholds are rules of thumb:
+More Node.js processes help only if Node.js itself is the limit. Add them if load tests show all of these. The thresholds are rules of thumb:
 
 - Event loop utilization stays above 0.85-0.9.
 - The process uses about one full CPU core while other cores are free.
@@ -98,7 +99,7 @@ More Node.js processes help only if Node.js itself is the limit. We consider the
 
 If requests wait for a database connection while the event loop is mostly idle, the bottleneck is the pool or the database, and more processes will not help.
 
-To confirm, compare one process with two, keeping the total number of database connections the same. If throughput grows by about 1.5 times or more, Node.js was the limit. Then try several server containers behind a load balancer first, and `node:cluster` only if that is not enough.
+To confirm, compare one process with two, keeping the total number of database connections the same. If throughput grows by about 1.5 times or more, Node.js was the limit. The measured result is in the [v0 report](./v0-report.md).
 
 ## Experiments
 

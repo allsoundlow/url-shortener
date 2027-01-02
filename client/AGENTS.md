@@ -82,7 +82,7 @@ The client has no environment config: no `.env`, no `VITE_*` variables, no `impo
 ## Backend integration
 
 - Talks to the Fastify server in `../server` over JSON. v0 uses one endpoint: `POST /urls`.
-- Call the relative path `/urls`; never hardcode the server origin in `src/`. The Vite dev proxy forwards it in development, Caddy does in Docker. No CORS setup needed.
+- Call the relative path `/urls`; never hardcode the server origin in `src/`. The Vite dev proxy forwards it in development, nginx does in Docker. No CORS setup needed.
 - Components call `createUrl` from `@/api`, never `fetch` directly.
 - Omit `customAlias` and `expiresAt` when empty. Send `expiresAt` as an ISO UTC string.
 - Errors come as `{ error, message }`. `api.ts` maps them to a typed `ApiError` and tells network failures apart from HTTP errors. Show `409` (alias taken) next to the alias field.
