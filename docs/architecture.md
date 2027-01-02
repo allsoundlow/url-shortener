@@ -14,18 +14,17 @@ flowchart LR
     siege[siege<br/>load generator]
 
     subgraph docker[Docker Compose]
-        caddy[Caddy<br/>serves React SPA]
+        nginx[nginx<br/>serves React SPA, balances load]
 
-        server[Server<br/>Fastify, serves metrics]
+        server[Server, 1 or more<br/>Fastify, serves metrics]
         db[(PostgreSQL<br/>urls)]
         vm[VictoriaMetrics]
         grafana[Grafana]
     end
 
-    browser -->|UI, POST /urls| caddy
-    caddy -->|POST /urls| server
-    browser -->|GET /:shortCode| server
-    siege -->|reads, writes| server
+    browser -->|UI, POST /urls, GET /:shortCode| nginx
+    siege -->|reads, writes| nginx
+    nginx -->|round robin| server
     server -->|insert, lookup| db
     vm -->|scrape /metrics| server
     vm -->|scrape| exporters[postgres_exporter<br/>cAdvisor]
@@ -33,7 +32,7 @@ flowchart LR
     grafana -->|query| vm
 ```
 
-Short links and load tests go directly to the server, so Caddy does not affect the results.
+nginx is the only entry point, in load tests too. Our tests stay well below its limit: about 27K requests per second against `GET /_health` with three servers.
 
 ## Architectural goals
 
@@ -69,7 +68,7 @@ Short links and load tests go directly to the server, so Caddy does not affect t
 **Infrastructure**
 
 - Docker Compose to run the whole system
-- Caddy to serve the UI
+- nginx to serve the UI and balance load between servers
 - VictoriaMetrics for storing metrics and Grafana for dashboards
 - `siege` for load testing
 - pnpm as the package manager
@@ -81,7 +80,7 @@ Short links and load tests go directly to the server, so Caddy does not affect t
 | Client | Form, UI state, showing results and errors | Generate codes, act as the only validation |
 | Server | Validation, code generation, expiration check, redirects | Keep state between requests |
 | PostgreSQL | Stored URLs, uniqueness of codes | Generate codes |
-| Caddy | Static UI files, forwarding `POST /urls` | Serve short links |
+| nginx | Static UI files, balancing API requests and short links between servers | Cache responses |
 
 ## Request flow
 
@@ -114,11 +113,11 @@ Because of the salt, a retry produces a new code, and submitting the same long U
 
 ## Server process
 
-The server is one Node.js process. v0 does not use `node:cluster` or run several copies: we have no evidence yet that Node.js is the bottleneck. The signals that would show it are in [overview.md](./overview.md#when-to-scale-the-server).
+Each server container runs one Node.js process. To add servers, run more containers: `docker compose --profile full up -d --no-recreate --scale server=3`. nginx finds new ones through Docker's DNS within a few seconds. We do not use `node:cluster`: containers need no extra code, and each has its own metrics. The effect of more servers is in the [v0 report](./v0-report.md).
 
 - If the process crashes, Docker Compose restarts it.
 - On `SIGTERM` or `SIGINT`, it stops accepting requests, finishes the active ones and closes its database connections. See [App lifecycle](#app-lifecycle).
-- `DB_POOL_SIZE` must stay below PostgreSQL's `max_connections`.
+- `DB_POOL_SIZE` is per server. The total must stay below PostgreSQL's `max_connections`.
 
 Worker threads help with CPU-heavy work, while this server mostly waits for the database. They are only used in an [experiment](./overview.md#experiments).
 
@@ -197,7 +196,7 @@ File layout and coding rules are in [client/AGENTS.md](../client/AGENTS.md).
 
 There is one page, so there is no router and no state library.
 
-The client calls the relative path `/urls`. Caddy forwards it to the server in Docker, and the Vite dev server proxy does it in development. This avoids CORS and client-side config.
+The client calls the relative path `/urls`. nginx forwards it to the server in Docker, and the Vite dev server proxy does it in development. This avoids CORS and client-side config.
 
 ## API contract
 
@@ -225,7 +224,7 @@ Response, `201 Created`:
 
 ```json
 {
-  "shortUrl": "http://localhost:3000/my_custom"
+  "shortUrl": "http://localhost:8080/my_custom"
 }
 ```
 
@@ -289,7 +288,7 @@ The User entity from the design is not stored in v0, because accounts are out of
 | Variable | Description |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string |
-| `BASE_URL` | Prefix of returned short URLs, for example `http://localhost:3000` |
+| `BASE_URL` | Prefix of returned short URLs, for example `http://localhost:8080` |
 | `PORT` | Public HTTP port |
 | `METRICS_PORT` | Port for `/metrics` |
 | `DB_POOL_SIZE` | Maximum number of database connections |
@@ -345,13 +344,13 @@ Logs are JSON from Pino, written to stdout.
 
 ## Environments
 
-- **Development:** the Node.js server and the Vite dev server run directly on the local machine. VictoriaMetrics runs in Docker and scrapes the server through `host.docker.internal`. The Compose server publishes the same port on `127.0.0.1`, so one scrape config covers both.
-- **Load testing:** the server, database and monitoring run with Docker Compose inside Docker's local virtual machine, limited to 2 CPUs and 4 GB of memory for now. Requests are sent from the host machine, so the load generator does not compete with the server for the VM's resources.
+- **Development:** the Node.js server and the Vite dev server run directly on the local machine. VictoriaMetrics runs in Docker and scrapes the server through `host.docker.internal`.
+- **Load testing:** nginx, the servers, database and monitoring run with Docker Compose inside Docker's local virtual machine, limited to 8 CPUs and 8 GB of memory. Requests are sent from the host machine, so the load generator does not compete with the server for the VM's resources.
 
 Compose services:
 
 - Always: `postgres`, `postgres-exporter`, `cadvisor`, `victoriametrics`, `grafana`. This is all development needs.
-- With `--profile full`, for load testing: also `migrate` (runs once, before `server`), `server` and `caddy`.
+- With `--profile full`, for load testing: also `migrate` (runs once, before `server`), `server` and `nginx`.
 
 Both setups share the same database and metrics volumes.
 
@@ -364,8 +363,8 @@ Both setups share the same database and metrics volumes.
 5. Graceful shutdown.
 6. Metrics, VictoriaMetrics and Grafana dashboard.
 7. Client UI.
-8. Full Docker Compose setup with Caddy.
-9. Seed script for 1M URLs, baseline load test.
+8. Full Docker Compose setup with nginx.
+9. Seed script for 10M URLs, baseline load test.
 10. Experiments and the v0 report.
 
 ## Non-goals
@@ -373,7 +372,7 @@ Both setups share the same database and metrics volumes.
 Product scope is in [overview.md](./overview.md#requirements). On the architecture side, v0 also has:
 
 - No cache, message queue or read replicas
-- No `node:cluster`, load balancer or second server instance
+- No `node:cluster` or automatic scaling: servers are added by hand
 - No cleanup job for expired URLs
 - No rate limiting
 - No SSR or client-side routing

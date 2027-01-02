@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
   server: {
-    // Caddy does the same in Docker.
+    // nginx does the same in Docker.
     proxy: { '/urls': 'http://localhost:3000' },
   },
 });
