@@ -1,0 +1,11 @@
+# Used by run.sh instead of ~/.siege/siege.conf, so results do not depend on the machine.
+# Without keep-alive, macOS runs out of ports at about 550 new connections per second.
+connection = keep-alive
+protocol = HTTP/1.1
+limit = 255
+parser = false
+cache = false
+verbose = false
+color = off
+show-logfile = false
+logging = false
