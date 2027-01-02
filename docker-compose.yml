@@ -7,6 +7,9 @@ services:
     build:
       context: .
       dockerfile: nginx/Dockerfile
+    # No outside DNS, only container names. Otherwise, with no server running, Docker asks the
+    # host's DNS for "server" and may get a stranger's address.
+    dns: 127.0.0.1
     ports:
       - '127.0.0.1:8080:80'
     depends_on:
@@ -89,6 +92,10 @@ services:
 
   victoriametrics:
     image: victoriametrics/victoria-metrics:v1.159.0
+    # Same as in nginx: "server" must only mean our containers.
+    dns: 127.0.0.1
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     command:
       - '-storageDataPath=/storage'
       # The default is one month. Longer, so later versions can be compared with the v0 baseline.
